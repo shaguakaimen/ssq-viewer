@@ -12,8 +12,11 @@ function fromBase64(text) {
   if (typeof text !== 'string' || !/^[A-Za-z0-9+/]*={0,2}$/.test(text)) throw new Error('Invalid encrypted file');
   return Uint8Array.from(atob(text), char => char.charCodeAt(0));
 }
+export async function passwordMaterial(password) {
+  return crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveKey']);
+}
 async function keyFor(password, salt, usage) {
-  const material = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveKey']);
+  const material = typeof password === 'string' ? await passwordMaterial(password) : password;
   return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: ITERATIONS }, material,
     { name: 'AES-GCM', length: 256 }, false, [usage]);
 }
